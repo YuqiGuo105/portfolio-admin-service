@@ -70,6 +70,40 @@ public class ContentAdminController {
         return ResponseEntity.ok(Map.of("items", items, "schemaVersion", 1));
     }
 
+    @GetMapping("/search-projection/{sourceType}/{sourceId}")
+    @Operation(summary = "Published-only single read without version, job or audit lookups (administrator only)")
+    public ResponseEntity<Map<String, Object>> publishedProjection(@PathVariable String sourceType,
+                                                                   @PathVariable String sourceId) {
+        NormalizedContent content = null;
+        try {
+            SourceType type = SourceType.parse(sourceType).orElse(null);
+            if (type != null) content = contentService.getOrThrow(type, sourceId);
+        } catch (java.util.NoSuchElementException | IllegalArgumentException missing) {
+            content = null;
+        }
+        Map<String, Object> body = new HashMap<>();
+        body.put("schemaVersion", 1);
+        // Drafts answer exactly like missing records: their existence is not public either.
+        boolean found = content != null && site.yuqi.admin.dto.SearchProjection.published(content);
+        body.put("found", found);
+        if (found) {
+            boolean requireLogin = site.yuqi.admin.dto.SearchProjection.requiresLogin(content);
+            Map<String, Object> item = new HashMap<>();
+            item.put("sourceType", content.getSourceType().name());
+            item.put("sourceId", content.getSourceId());
+            item.put("title", content.getTitle());
+            item.put("summary", content.getSummary());
+            item.put("category", content.getCategory());
+            item.put("tags", content.getTags() == null ? List.of() : content.getTags());
+            item.put("status", "PUBLISHED");
+            item.put("requireLogin", requireLogin);
+            // A sign-in-only body never leaves this service through the public read path.
+            if (!requireLogin) item.put("content", content.getContent());
+            body.put("content", item);
+        }
+        return ResponseEntity.ok(body);
+    }
+
     @GetMapping
     @Operation(summary = "List content across one or all sources",
             description = "If no type is provided, results are merged across all four source types.")

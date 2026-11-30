@@ -52,4 +52,59 @@ class SearchProjectionControllerTest {
         verify(content).listAll(SourceType.LIFE_BLOG, null, null, 50, 0);
         verifyNoMoreInteractions(content);
     }
+
+    @Test
+    void listItemsCarryPublicationStatusSoDraftsCanBeExcluded() {
+        ContentService content = mock(ContentService.class);
+        when(content.listAll(SourceType.PROJECT, null, null, 50, 0)).thenReturn(List.of(
+                NormalizedContent.builder().sourceType(SourceType.PROJECT).sourceId("a")
+                        .title("Live").content("x").raw(Map.of("publication_status", "PUBLISHED")).build(),
+                NormalizedContent.builder().sourceType(SourceType.PROJECT).sourceId("b")
+                        .title("Unfinished").content("y").raw(Map.of("publication_status", "DRAFT")).build(),
+                NormalizedContent.builder().sourceType(SourceType.PROJECT).sourceId("c")
+                        .title("No status").content("z").build()));
+        var controller = new ContentAdminController(content, null, null, null, null, null);
+        var items = (List<?>) controller.searchProjection("PROJECT", 50).getBody().get("items");
+        List<String> statuses = new java.util.ArrayList<>();
+        for (Object item : items) statuses.add(((ContentListItemDto) item).getStatus());
+        assertThat(statuses).containsExactly("PUBLISHED", "DRAFT", "DRAFT");
+    }
+
+    @Test
+    void publishedProjectionHidesDraftsAndMissingRecordsAlike() {
+        ContentService content = mock(ContentService.class);
+        when(content.getOrThrow(SourceType.PROJECT, "draft")).thenReturn(
+                NormalizedContent.builder().sourceType(SourceType.PROJECT).sourceId("draft")
+                        .title("Unfinished").content("secret").raw(Map.of("publication_status", "DRAFT")).build());
+        when(content.getOrThrow(SourceType.PROJECT, "gone")).thenThrow(new java.util.NoSuchElementException("gone"));
+        when(content.getOrThrow(SourceType.PROJECT, "live")).thenReturn(
+                NormalizedContent.builder().sourceType(SourceType.PROJECT).sourceId("live")
+                        .title("Live").content("<p>Body</p>").raw(Map.of("publication_status", "PUBLISHED")).build());
+        var controller = new ContentAdminController(content, null, null, null, null, null);
+
+        for (String id : List.of("draft", "gone")) {
+            var hidden = controller.publishedProjection("PROJECT", id).getBody();
+            assertThat(hidden).containsEntry("found", false).doesNotContainKey("content");
+        }
+        assertThat(controller.publishedProjection("NOT_A_TYPE", "live").getBody()).containsEntry("found", false);
+
+        var live = controller.publishedProjection("PROJECT", "live").getBody();
+        assertThat(live).containsEntry("found", true).containsEntry("schemaVersion", 1);
+        var item = (Map<?, ?>) live.get("content");
+        assertThat(item.get("title")).isEqualTo("Live");
+        assertThat(item.get("content")).isEqualTo("<p>Body</p>");
+        assertThat(item.get("status")).isEqualTo("PUBLISHED");
+    }
+
+    @Test
+    void publishedProjectionWithholdsSignInOnlyBodies() {
+        ContentService content = mock(ContentService.class);
+        when(content.getOrThrow(SourceType.LIFE_BLOG, "2")).thenReturn(
+                NormalizedContent.builder().sourceType(SourceType.LIFE_BLOG).sourceId("2")
+                        .title("Travel").content("Salt Lake City").raw(Map.of("require_login", true)).build());
+        var controller = new ContentAdminController(content, null, null, null, null, null);
+        var item = (Map<?, ?>) controller.publishedProjection("LIFE_BLOG", "2").getBody().get("content");
+        assertThat(item.get("requireLogin")).isEqualTo(true);
+        assertThat(item.containsKey("content")).isFalse();
+    }
 }

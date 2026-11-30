@@ -28,6 +28,8 @@ public class ContentListItemDto {
     private SearchProjection search;
     private String period;
     private boolean requireLogin;
+    /** PUBLISHED or DRAFT, so readers of a list can exclude drafts without a detail read. */
+    private String status;
 
     public static ContentListItemDto fromNormalized(NormalizedContent c) {
         return ContentListItemDto.builder()
@@ -39,6 +41,7 @@ public class ContentListItemDto {
                 .tags(c.getTags())
                 .url(c.getUrl())
                 .requireLogin(SearchProjection.requiresLogin(c))
+                .status(SearchProjection.status(c))
                 .period(c.getSourceType() == site.yuqi.admin.domain.SourceType.EXPERIENCE && c.getRaw() != null
                         && c.getRaw().get("date") != null ? String.valueOf(c.getRaw().get("date")) : null)
                 .build();
