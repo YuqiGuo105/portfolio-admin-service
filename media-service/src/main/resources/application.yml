@@ -32,8 +32,8 @@ spring:
 
 portfolio:
   media-pipeline:
-    # The encoding profile this build implements. Outputs are stored under it.
-    profile-version: v1
+    # Latest supported profile. Jobs retain the version assigned at upload.
+    profile-version: v2
     internal-token: ${INTERNAL_API_TOKEN:}
     storage:
       # Any S3-compatible endpoint: https://storage.googleapis.com (HMAC keys), an R2 account

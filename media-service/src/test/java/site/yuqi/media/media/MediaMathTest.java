@@ -26,6 +26,16 @@ class MediaMathTest {
     }
 
     @Test
+    void lowDataProfileKeepsTheExistingLevelsAndNeverUpscales() {
+        assertThat(names(Ladder.videoRungs("v2", 1080))).containsExactly("144p", "360p", "720p", "1080p");
+        assertThat(names(Ladder.videoRungs("v2", 480))).containsExactly("144p", "360p", "480p");
+        assertThat(names(Ladder.videoRungs("v2", 241))).containsExactly("144p", "240p");
+        assertThat(names(Ladder.videoRungs("v2", 144))).containsExactly("144p");
+        assertThat(names(Ladder.videoRungs("v2", 120))).containsExactly("120p");
+        assertThat(Ladder.videoRungs("v2", 720)).endsWith(Ladder.videoRungs("v1", 720).toArray(Ladder.Rung[]::new));
+    }
+
+    @Test
     void bitratesBetweenTheStepsAreInterpolated() {
         Ladder.Rung between = Ladder.videoRungs("v1", 900).get(2);
         assertThat(between.name()).isEqualTo("900p");
@@ -56,6 +66,7 @@ class MediaMathTest {
 
         assertThat(VideoCommands.outputSize(landscape, 720)).isEqualTo(new VideoCommands.Size(1280, 720));
         assertThat(VideoCommands.outputSize(portrait, 720)).isEqualTo(new VideoCommands.Size(720, 1280));
+        assertThat(VideoCommands.outputSize(portrait, 144)).isEqualTo(new VideoCommands.Size(144, 256));
         assertThat(VideoCommands.outputSize(wide, 360)).isEqualTo(new VideoCommands.Size(860, 360));
         assertThat(VideoCommands.h264Level(new VideoCommands.Size(640, 360), 30)).isEqualTo("3.0");
         assertThat(VideoCommands.h264Level(new VideoCommands.Size(1280, 720), 30)).isEqualTo("3.1");

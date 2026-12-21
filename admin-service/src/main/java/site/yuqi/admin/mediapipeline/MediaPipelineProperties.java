@@ -11,7 +11,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties(prefix = "portfolio.media-pipeline")
 public record MediaPipelineProperties(
         @DefaultValue("false") boolean enabled,
-        @DefaultValue("v1") String profileVersion,
+        @DefaultValue("v2") String profileVersion,
         @DefaultValue Storage storage,
         @DefaultValue Upload upload,
         @DefaultValue Events events,

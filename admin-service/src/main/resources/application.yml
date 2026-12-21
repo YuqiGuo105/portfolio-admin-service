@@ -108,7 +108,7 @@ portfolio:
     enabled: ${MEDIA_PIPELINE_ENABLED:false}
     recovery-token: ${MEDIA_RECOVERY_TOKEN:}
     # Stamped on every upload; must be a profile the Media Service build implements.
-    profile-version: ${MEDIA_PROFILE_VERSION:v1}
+    profile-version: ${MEDIA_PROFILE_VERSION:v2}
     storage:
       # Any S3-compatible endpoint: https://storage.googleapis.com (HMAC keys), an R2 account
       # endpoint, or s3.<region>.amazonaws.com. Originals are uploaded here by the browser.

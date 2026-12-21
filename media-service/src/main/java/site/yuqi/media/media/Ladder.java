@@ -36,22 +36,24 @@ public final class Ladder {
             new Rung("360p", 360, 800, 96, "main"),
             new Rung("720p", 720, 2500, 128, "main"),
             new Rung("1080p", 1080, 5000, 128, "high"));
+    private static final Rung LOW_DATA = new Rung("144p", 144, 160, 64, "main");
 
     private Ladder() {
     }
 
     public static boolean supports(String profileVersion) {
-        return "v1".equals(profileVersion);
+        return "v1".equals(profileVersion) || "v2".equals(profileVersion);
     }
 
     /**
-     * The renditions for one source. Nothing is ever scaled up: a 720p source gets 360p and 720p,
-     * and a source that sits between two steps keeps its own size as the top rendition.
+     * V2 adds a low-data stream without changing the previously released V1 outputs.
+     * Never upscale, including for portrait clips and sources smaller than 144p.
      */
     public static List<Rung> videoRungs(String profileVersion, int sourceShortSide) {
         requireSupported(profileVersion);
         int source = sourceShortSide - sourceShortSide % 2;
         List<Rung> rungs = new ArrayList<>();
+        if ("v2".equals(profileVersion) && source >= LOW_DATA.shortSide()) rungs.add(LOW_DATA);
         for (Rung rung : V1) {
             if (rung.shortSide() <= source) rungs.add(rung);
         }

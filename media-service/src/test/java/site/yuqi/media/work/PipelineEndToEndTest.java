@@ -92,7 +92,7 @@ class PipelineEndToEndTest {
         assertThat(db.assetStatus(asset)).isEqualTo("READY");
         JsonNode manifest = manifest(asset);
         Path base = store.path("portfolio-media-public", manifest.path("basePath").asText());
-        assertThat(manifest.path("renditions")).extracting(r -> r.path("name").asText()).containsExactly("360p", "720p");
+        assertThat(manifest.path("renditions")).extracting(r -> r.path("name").asText()).containsExactly("144p", "360p", "720p");
         assertThat(manifest.path("durationSeconds").asDouble()).isBetween(7.9, 8.1);
         assertThat(manifest.path("hasAudio").asBoolean()).isTrue();
         assertThat(manifest.has("hlsCapped")).as("nothing above 720p to cap").isFalse();
@@ -100,7 +100,7 @@ class PipelineEndToEndTest {
         assertThat(base.resolve(manifest.path("mp4").path("path").asText())).isNotEmptyFile();
 
         String master = Files.readString(base.resolve(manifest.path("hls").asText()));
-        assertThat(master).contains("RESOLUTION=640x360", "RESOLUTION=1280x720", "CODECS=\"avc1.", "mp4a.40.2");
+        assertThat(master).contains("RESOLUTION=256x144", "RESOLUTION=640x360", "RESOLUTION=1280x720", "CODECS=\"avc1.", "mp4a.40.2");
         List<Double> low = null;
         for (JsonNode rendition : manifest.path("renditions")) {
             Path playlistFile = base.resolve(rendition.path("playlist").asText());
@@ -141,7 +141,7 @@ class PipelineEndToEndTest {
 
     @Test
     void aFileThatIsNotAVideoFailsOnceWithAReasonAndIsNotRetried() throws Exception {
-        UUID asset = db.processingAsset("VIDEO");
+        UUID asset = db.processingAsset("VIDEO", properties.profileVersion());
         Path original = store.path("portfolio-media-originals", "originals/" + asset + "/u1/clip.mp4");
         Files.createDirectories(original.getParent());
         Files.writeString(original, "this is not a video");
@@ -161,7 +161,7 @@ class PipelineEndToEndTest {
 
     /** Generates an original with FFmpeg, stores it where an upload would be, and binds it to a new asset. */
     private UUID upload(String kind, String name, String... ffmpegInput) throws Exception {
-        UUID asset = db.processingAsset(kind);
+        UUID asset = db.processingAsset(kind, properties.profileVersion());
         Path original = store.path("portfolio-media-originals", "originals/" + asset + "/u1/clip.mp4");
         Files.createDirectories(original.getParent());
         Path generated = root.resolve(name);
@@ -174,10 +174,10 @@ class PipelineEndToEndTest {
         return asset;
     }
 
-    private static WorkEvent event(UUID asset) {
+    private WorkEvent event(UUID asset) {
         return new WorkEvent(UUID.randomUUID().toString(), Instant.now(), null, null, null, 1, "MEDIA",
-                asset.toString(), 1, null, "media:" + asset + ":1:v1", "MEDIA_PROCESS",
-                "originals/" + asset + "/u1/clip.mp4", "v1");
+                asset.toString(), 1, null, "media:" + asset + ":1:" + properties.profileVersion(), "MEDIA_PROCESS",
+                "originals/" + asset + "/u1/clip.mp4", properties.profileVersion());
     }
 
     private boolean runOneJob() throws Exception {

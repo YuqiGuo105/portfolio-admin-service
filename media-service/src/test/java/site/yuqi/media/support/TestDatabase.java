@@ -64,13 +64,17 @@ public final class TestDatabase implements AutoCloseable {
 
     /** An asset whose upload has just been bound: PROCESSING, source version 1, no jobs yet. */
     public UUID processingAsset(String kind) {
+        return processingAsset(kind, "v1");
+    }
+
+    public UUID processingAsset(String kind, String profile) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 insert into media_assets (id, kind, status, original_filename, content_type, size_bytes,
                                           source_version, source_key, source_bytes, profile_version,
                                           processing_started_at, created_by)
-                values (?, ?, 'PROCESSING', 'clip.mp4', 'video/mp4', 1000, 1, ?, 1000, 'v1', now(), 'test')
-                """, id, kind, "originals/" + id + "/u1/clip.mp4");
+                values (?, ?, 'PROCESSING', 'clip.mp4', 'video/mp4', 1000, 1, ?, 1000, ?, now(), 'test')
+                """, id, kind, "originals/" + id + "/u1/clip.mp4", profile);
         return id;
     }
 

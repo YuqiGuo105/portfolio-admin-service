@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /** Everything the Media Service can be told from outside. See application.yml for the env names. */
 @ConfigurationProperties(prefix = "portfolio.media-pipeline")
 public record MediaProperties(
-        @DefaultValue("v1") String profileVersion,
+        @DefaultValue("v2") String profileVersion,
         @DefaultValue("") String internalToken,
         @DefaultValue Storage storage,
         @DefaultValue Worker worker,

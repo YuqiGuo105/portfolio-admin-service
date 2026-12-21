@@ -113,7 +113,7 @@ class MediaUploadFlowTest {
         String key = db.text("select source_key from media_assets where id = ?", session.assetId());
         assertThat(s3.objects.get("/portfolio-media-originals/" + key)).isEqualTo(file);
         assertThat(db.text("select created_by || ' ' || profile_version || ' ' || source_bytes from media_assets where id = ?",
-                session.assetId())).isEqualTo("admin@example.com v1 " + file.length);
+                session.assetId())).isEqualTo("admin@example.com v2 " + file.length);
 
         assertThat(db.count("select count(*) from media_event_outbox where asset_id = ?", session.assetId())).isEqualTo(1);
         JsonNode payload = mapper.readTree(db.text("select payload::text from media_event_outbox where asset_id = ?", session.assetId()));
@@ -122,7 +122,7 @@ class MediaUploadFlowTest {
         assertThat(payload.path("sourceId").asText()).isEqualTo(session.assetId().toString());
         assertThat(payload.path("sourceVersion").asInt()).isEqualTo(1);
         assertThat(payload.path("sourceKey").asText()).isEqualTo(key);
-        assertThat(payload.path("profileVersion").asText()).isEqualTo("v1");
+        assertThat(payload.path("profileVersion").asText()).isEqualTo("v2");
         assertThat(payload.has("indexingJobId")).as("the indexer tells media events apart by this").isFalse();
     }
 
@@ -218,7 +218,7 @@ class MediaUploadFlowTest {
         MediaWorkEvent event = delivered.get(0);
         assertThat(event.partitionKey()).isEqualTo("MEDIA:" + session.assetId());
         assertThat(event.jobType()).isEqualTo("MEDIA_PROCESS");
-        assertThat(event.idempotencyKey()).isEqualTo("media:" + session.assetId() + ":1:v1");
+        assertThat(event.idempotencyKey()).isEqualTo("media:" + session.assetId() + ":1:v2");
         assertThat(event.occurredAt()).isNotNull();
         assertThat(db.text("select status from media_event_outbox where asset_id = ?", session.assetId())).isEqualTo("SENT");
     }
@@ -283,7 +283,7 @@ class MediaUploadFlowTest {
 
         db.jdbc.update("update media_assets set status = 'FAILED', failure_code = 'processing_failed', failure_message = 'x' where id = ?", session.assetId());
         db.jdbc.update("insert into media_jobs (id, asset_id, source_version, profile_version, job_type, rendition, status, attempt, last_error) "
-                + "values (?, ?, 1, 'v1', 'VIDEO_RENDITION', '720p', 'DEAD', 3, 'boom')", UUID.randomUUID(), session.assetId());
+                + "values (?, ?, 1, 'v2', 'VIDEO_RENDITION', '720p', 'DEAD', 3, 'boom')", UUID.randomUUID(), session.assetId());
 
         AssetView retried = uploads.retry(session.assetId());
 
